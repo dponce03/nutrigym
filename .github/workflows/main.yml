@@ -31,7 +31,7 @@ jobs:
 
       - name: Copiar el codigo de NutriGym
         run: |
-          cp app/app/main.dart lib/main.dart
+          cp app/main.dart lib/main.dart
           cp app/app/firebase_options.dart lib/firebase_options.dart
           rm -f test/widget_test.dart
 
