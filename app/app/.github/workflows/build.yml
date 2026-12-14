@@ -1,0 +1,53 @@
+name: Build APK NutriGym
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Instalar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Crear proyecto Flutter base
+        run: flutter create --org com.nutrigym --project-name nutrigym --platforms=android .
+
+      - name: Instalar paquetes de Firebase
+        run: flutter pub add firebase_core firebase_auth cloud_firestore
+
+      - name: Copiar el codigo de NutriGym
+        run: |
+          cp app/main.dart lib/main.dart
+          cp app/firebase_options.dart lib/firebase_options.dart
+          rm -f test/widget_test.dart
+
+      - name: Ajustar version minima de Android
+        run: |
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' android/app/build.gradle.kts || true
+          sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 24/' android/app/build.gradle || true
+
+      - name: Analisis estatico (flutter analyze)
+        run: flutter analyze || true
+
+      - name: Compilar APK
+        run: flutter build apk --release
+
+      - name: Guardar el APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nutrigym-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
